@@ -24,8 +24,9 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const root = process.argv[2];
-if (!root || !fs.existsSync(path.join(root, 'index.html'))) {
+// Absolute, so the server's path containment check also works for a relative argument.
+const root = path.resolve(process.argv[2] || '');
+if (!process.argv[2] || !fs.existsSync(path.join(root, 'index.html'))) {
   console.error('usage: node docs/tests/theme-check.mjs <built book dir>');
   process.exit(2);
 }
