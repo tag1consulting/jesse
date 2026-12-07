@@ -12,10 +12,11 @@ on:
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 
+# Least privilege: the build runs code from the branch (mdBook and the theme
+# check) with read access only; only the deploy job, which runs for main
+# alone, can write to Pages.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('pages-pr-{0}', github.event.pull_request.number) || 'pages' }}
@@ -36,6 +37,8 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@v4
 
@@ -61,8 +64,8 @@ jobs:
           fi
 
       # Renders the built book in headless Chromium and checks the theme: the
-      # lockup, the header word mark, and the Jesse app icon in the home hero
-      # and as the favicon, in light and dark at 320, 390 and 1440px.
+      # lockup, the header word mark and the Jesse app icon in the home hero,
+      # in light and dark at 320, 390 and 1440px, plus the favicon links once.
       - name: Install Playwright Chromium
         run: |
           mkdir -p "$RUNNER_TEMP/pw"
@@ -90,6 +93,9 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     needs: build
+    permissions:
+      pages: write
+      id-token: write
     steps:
       - name: Deploy to GitHub Pages
         id: deployment
