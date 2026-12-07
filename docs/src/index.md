@@ -128,7 +128,7 @@
 </section>
 <footer class="jl-foot">
 <div class="jl-inner">
-<div class="jl-lockup jl-foot-lockup"><img class="jl-on-light" src="images/brand/Jesse_Light_RGB.svg" alt="Jesse, a Tag1 Innovation" width="605" height="299" loading="lazy"><img class="jl-on-dark" src="images/brand/Jesse_DarkBazaarTurquoise_RGB.svg" alt="Jesse, a Tag1 Innovation" width="605" height="299" loading="lazy"></div>
+<div class="jl-lockup"><img class="jl-on-light" src="images/brand/Jesse_Light_RGB.svg" alt="Jesse, a Tag1 Innovation" width="605" height="299" loading="lazy"><img class="jl-on-dark" src="images/brand/Jesse_DarkBazaarTurquoise_RGB.svg" alt="Jesse, a Tag1 Innovation" width="605" height="299" loading="lazy"></div>
 <p><a href="https://www.tag1.com/">Tag1&nbsp;Consulting</a> · <a href="https://github.com/tag1consulting/jesse/blob/main/LICENSE">MIT license</a> · <a href="https://github.com/tag1consulting/jesse">Source on GitHub</a></p>
 </div>
 </footer>

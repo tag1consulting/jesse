@@ -332,7 +332,6 @@ html:has(#git-edit-button):has(main > .jl:first-child) #mdbook-menu-bar {
   padding-inline: 1.6rem;
   background: var(--bg);
 }
-html:has(#git-edit-button):has(main > .jl:first-child) .menu-title::before { visibility: hidden; }
 html:has(#git-edit-button):has(main > .jl:first-child) #mdbook-search-wrapper { padding-inline: 1.6rem; box-sizing: border-box; }
 
 /* print.html: leave the landing (and the page break after it) out of the book */
@@ -416,6 +415,10 @@ html:is(.navy, .coal, .ayu) .jl-band-cream { --b-card-bg: #0A253B; }
   max-width: none;
   height: auto;
   margin: calc(var(--lk) * var(--lk-space) * -1);
+  /* The ink sits on the column edge while the column is at least as wide as
+     the ink; on narrower screens (320px) the lockup centres on the column so
+     the ink stays on screen instead of dropping below 380px. */
+  margin-inline-start: min(calc(var(--lk) * var(--lk-space) * -1), calc((100% - var(--lk)) / 2));
 }
 .jl-on-dark { display: none !important; }
 html:is(.navy, .coal, .ayu) .jl-on-light { display: none !important; }
@@ -572,6 +575,8 @@ html:not(.navy):not(.coal):not(.ayu) .jl-band-cream .jl-read strong { color: var
 .jl-foot { padding: 5.6rem 2.4rem; border-top: 1px solid var(--rule); background: var(--jl-white-bg); font-size: 1.4rem; color: var(--muted); }
 html:is(.navy, .coal, .ayu) .jl-foot { background: var(--t1-navy); }
 .jl-foot .jl-inner { display: flex; flex-wrap: wrap; gap: 3.2rem 4.8rem; justify-content: space-between; align-items: flex-end; }
+/* A flex item: give the lockup box the ink's width (or the whole row when narrower) */
+.jl-foot .jl-lockup { width: min(100%, calc(var(--lk) * (1 - 2 * var(--lk-space)))); }
 .jl-foot p { margin: 0; }
 .jl-foot a:is(:link, :visited) { color: inherit; text-underline-offset: 0.2em; }
 .jl-foot a:hover { color: var(--heading); }
@@ -620,8 +625,8 @@ html:is(.navy, .coal, .ayu) .jl-foot { background: var(--t1-navy); }
   .jl-band *, .jl-band a:link, .jl-band a:visited, .jl-foot, .jl-foot * { color: #061E32 !important; }
   .jl-band code { background: #F5F5F5 !important; color: #4B185E !important; }
   :root, html:is(.navy, .coal, .ayu) { --lockup: url("../images/brand/Jesse_Light_RGB.svg"); }
-  .jl-on-light { display: block !important; }
-  .jl-on-dark { display: none !important; }
+  html:is(.light, .rust, .navy, .coal, .ayu) .jl-on-light, .jl-on-light { display: block !important; }
+  html:is(.light, .rust, .navy, .coal, .ayu) .jl-on-dark, .jl-on-dark { display: none !important; }
   .jl-col h3::before { color: #15787C !important; }
   .jl-hero h1 { color: #061E32 !important; }
   .t1-frame::before { display: none; }
@@ -681,6 +686,9 @@ html:has(#git-edit-button):not(:has(main > .jl:first-child)) .content main::afte
   content: "" / "Jesse, a Tag1 Innovation";
   display: block;
   margin-top: 6.4rem;
+  /* Columns narrower than the 313.4px of ink (380px wide minus clear space):
+     the box grows evenly past both sides so the ink is never clipped. */
+  margin-inline: min(0px, calc((100% - 380px * (1 - 2 * var(--lk-space))) / 2));
   border-top: 1px solid var(--rule);
   height: calc(380px * (299 / 605) - 380px * var(--lk-space));
   background-image: var(--lockup);
