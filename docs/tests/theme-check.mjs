@@ -14,13 +14,20 @@
 //      nothing scrolls sideways.
 //   3. Printing the home page from either theme shows the light lockup.
 //   4. The header word mark is painted on the home page and on docs pages.
+//   5. The Jesse app icon (the j> mark) is loaded and visible in the home hero
+//      at 320, 390 and 1440px, fully on screen, clear of the lockup ink and
+//      much smaller than the lockup.
+//   6. Once, on the home page: the SVG favicon, the PNG fallback and the
+//      180x180 apple-touch-icon are all linked and load as their formats, and
+//      the SVG favicon is the app icon file itself.
 
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 
-const root = process.argv[2];
-if (!root || !fs.existsSync(path.join(root, 'index.html'))) {
+// Absolute, so the server's path containment check also works for a relative argument.
+const root = path.resolve(process.argv[2] || '');
+if (!process.argv[2] || !fs.existsSync(path.join(root, 'index.html'))) {
   console.error('usage: node docs/tests/theme-check.mjs <built book dir>');
   process.exit(2);
 }
@@ -41,6 +48,9 @@ const base = `http://127.0.0.1:${server.address().port}/`;
 // Lockup geometry in viewBox units (605 x 299): ink spans x 53..552, TAG1 mark is 121.92 wide.
 const VB_W = 605, CLEAR = 53, INK_W = 499, MARK_W = 121.92;
 
+// App icon: the hero shows images/brand/jesse-app-icon.svg; the SVG favicon is a copy of it.
+const APP_ICON = 'images/brand/jesse-app-icon.svg';
+
 const failures = [];
 const fail = msg => failures.push(msg);
 const browser = await chromium.launch();
@@ -52,6 +62,32 @@ async function open(url, theme, width, media) {
   if (media) await page.emulateMedia({ media });
   await page.goto(base + url, { waitUntil: 'load' });
   return [ctx, page];
+}
+
+// Favicons, read from a home page already open: the SVG favicon is the app icon
+// file, the PNG fallback is a PNG, and the touch icon is a 180x180 PNG.
+const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+async function checkFavicons(page) {
+  const links = await page.evaluate(() => [...document.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"]')].map(l => ({ rel: l.rel, href: l.href })));
+  const appIcon = fs.existsSync(path.join(root, APP_ICON)) ? fs.readFileSync(path.join(root, APP_ICON)) : null;
+  if (!appIcon) fail(`favicon: ${APP_ICON} missing from the build`);
+  const svg = links.find(l => l.rel !== 'apple-touch-icon' && l.href.endsWith('.svg'));
+  const png = links.find(l => l.rel !== 'apple-touch-icon' && l.href.endsWith('.png'));
+  const touch = links.find(l => l.rel === 'apple-touch-icon');
+  if (!svg) fail(`favicon: no SVG icon link (${JSON.stringify(links)})`);
+  if (!png) fail(`favicon: no PNG fallback icon link (${JSON.stringify(links)})`);
+  if (!touch) fail('favicon: no apple-touch-icon link');
+  for (const l of [svg, png, touch].filter(Boolean)) {
+    const r = await page.request.get(l.href);
+    if (!r.ok()) { fail(`favicon: ${l.rel} ${l.href} returned ${r.status()}`); continue; }
+    const body = await r.body();
+    if (l === svg) {
+      if (appIcon && !body.equals(appIcon)) fail(`favicon: ${l.href} is not ${APP_ICON}`);
+      continue;
+    }
+    if (body.length < 24 || !body.subarray(0, 8).equals(PNG_SIG)) { fail(`favicon: ${l.rel} ${l.href} is not a PNG`); continue; }
+    if (l === touch && (body.readUInt32BE(16) !== 180 || body.readUInt32BE(20) !== 180)) fail(`favicon: apple-touch-icon is ${body.readUInt32BE(16)}x${body.readUInt32BE(20)}, expected 180x180`);
+  }
 }
 
 for (const theme of ['light', 'navy']) {
@@ -74,6 +110,37 @@ for (const theme of ['light', 'navy']) {
         if (mark < 75) fail(`${theme} ${width} home lockup ${n}: TAG1 mark ${mark.toFixed(1)}px < 75px`);
         if (i.inkL < 0 || i.inkR > r.vw) fail(`${theme} ${width} home lockup ${n}: ink ${i.inkL.toFixed(1)}..${i.inkR.toFixed(1)} outside 0..${r.vw}`);
       }
+      const app = await page.evaluate(([APP_ICON, VB_W, CLEAR]) => {
+        const img = document.querySelector('.jl-hero .jl-app img');
+        if (!img) return null;
+        const b = img.getBoundingClientRect();
+        const shown = [...document.querySelectorAll('.jl-hero .jl-lockup img')].find(i => getComputedStyle(i).display !== 'none');
+        if (!shown) return { noLockup: true };
+        const lk = shown.getBoundingClientRect();
+        const s = lk.width / VB_W;
+        const ink = { l: lk.left + CLEAR * s, r: lk.right - CLEAR * s, t: lk.top + CLEAR * s, b: lk.bottom - CLEAR * s };
+        let visible = true;
+        for (let e = img; e; e = e.parentElement) { const c = getComputedStyle(e); if (c.display === 'none' || c.visibility === 'hidden' || parseFloat(c.opacity) === 0) visible = false; }
+        const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+        return {
+          src: img.getAttribute('src'), ok: img.complete && img.naturalWidth > 0, visible, onTop: hit === img,
+          l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height,
+          vw: document.documentElement.clientWidth, vh: document.documentElement.clientHeight, lkW: lk.width,
+          overlap: b.left < ink.r && b.right > ink.l && b.top < ink.b && b.bottom > ink.t,
+        };
+      }, [APP_ICON, VB_W, CLEAR]);
+      if (!app) fail(`${theme} ${width} home: no app icon in the hero`);
+      else if (app.noLockup) fail(`${theme} ${width} home: no hero lockup shown to place the app icon against`);
+      else {
+        if (app.src !== APP_ICON) fail(`${theme} ${width} home: hero app icon is ${app.src}, expected ${APP_ICON}`);
+        if (!app.ok || !app.visible || !app.onTop) fail(`${theme} ${width} home: hero app icon not shown (loaded ${app.ok}, visible ${app.visible}, on top ${app.onTop})`);
+        if (app.w < 40 || app.h < 40) fail(`${theme} ${width} home: hero app icon only ${app.w.toFixed(1)}x${app.h.toFixed(1)}px`);
+        if (app.w > app.lkW / 4) fail(`${theme} ${width} home: hero app icon ${app.w.toFixed(1)}px competes with the ${app.lkW.toFixed(1)}px lockup`);
+        if (app.l < 0 || app.r > app.vw) fail(`${theme} ${width} home: hero app icon ${app.l.toFixed(1)}..${app.r.toFixed(1)} outside 0..${app.vw}`);
+        if (app.t < 0 || app.b > app.vh) fail(`${theme} ${width} home: hero app icon rows ${app.t.toFixed(1)}..${app.b.toFixed(1)} outside 0..${app.vh}`);
+        if (app.overlap) fail(`${theme} ${width} home: hero app icon overlaps the lockup ink`);
+      }
+      if (theme === 'light' && width === 1440) await checkFavicons(page);
       const wm = await page.evaluate(() => { const s = getComputedStyle(document.querySelector('.menu-title'), '::before'); return [s.visibility, s.backgroundImage]; });
       if (wm[0] !== 'visible' || !wm[1].includes('Jesse_')) fail(`${theme} ${width} home: header word mark not painted (${wm.join(' ')})`);
       await ctx.close();
