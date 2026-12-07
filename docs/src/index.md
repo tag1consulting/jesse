@@ -2,6 +2,7 @@
 <section class="jl-band jl-band-white jl-hero">
 <div class="jl-inner">
 <div class="jl-lockup"><img class="jl-on-light" src="images/brand/Jesse_Light_RGB.svg" alt="Jesse, a Tag1 Innovation" width="605" height="299"><img class="jl-on-dark" src="images/brand/Jesse_DarkBazaarTurquoise_RGB.svg" alt="Jesse, a Tag1 Innovation" width="605" height="299"></div>
+<figure class="jl-app"><img src="images/brand/jesse-app-icon.svg" alt="Jesse app icon: a lowercase j and a &gt; prompt" width="512" height="512"><figcaption>The Jesse app</figcaption></figure>
 <div class="jl-hero-copy">
 <h1 id="jesse">An AI assistant built from a folder of text files</h1>
 <div>
