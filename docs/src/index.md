@@ -1,9 +1,10 @@
 <div class="jl">
 <section class="jl-band jl-band-white jl-hero">
 <div class="jl-inner">
-<div>
-<p class="t1-eyebrow">Open source, from Tag1 Consulting</p>
+<div class="jl-lockup"><img class="jl-on-light" src="images/brand/Jesse_Light_RGB.svg" alt="Jesse, a Tag1 Innovation" width="605" height="299"><img class="jl-on-dark" src="images/brand/Jesse_DarkBazaarTurquoise_RGB.svg" alt="Jesse, a Tag1 Innovation" width="605" height="299"></div>
+<div class="jl-hero-copy">
 <h1 id="jesse">An AI assistant built from a folder of text files</h1>
+<div>
 <p class="jl-lede">Jesse pairs an AI agent with your notes, tasks and contacts in markdown, and one instruction file that tells the agent how you work. Say "good morning" and it works through your notes and whatever tools you've connected, then hands you a briefing.</p>
 <div class="jl-actions">
 <a class="jl-btn" href="getting-started.html"><span>Quick start</span><span aria-hidden="true"></span></a>
@@ -11,7 +12,7 @@
 </div>
 <p class="jl-note">Jesse is free and MIT licensed, and <a class="jl-link" href="https://github.com/tag1consulting/jesse/tree/main/template">the template is on GitHub</a>. You'll need an AI agent that can work with files on your computer and call tools, such as Claude in Cowork or Claude Code, and you pay that agent's provider.</p>
 </div>
-<div class="jl-hero-art t1-frame"><img src="images/jesse-logo.svg" alt="Jesse logo, a lowercase j followed by a &gt; prompt"></div>
+</div>
 </div>
 </section>
 <section class="jl-band jl-band-navy">
@@ -127,8 +128,8 @@
 </section>
 <footer class="jl-foot">
 <div class="jl-inner">
-<p>Jesse is an open source innovation from <a href="https://www.tag1.com/">Tag1&nbsp;Consulting</a>.</p>
-<p><a href="https://github.com/tag1consulting/jesse/blob/main/LICENSE">MIT license</a> · <a href="https://github.com/tag1consulting/jesse">Source on GitHub</a></p>
+<div class="jl-lockup"><img class="jl-on-light" src="images/brand/Jesse_Light_RGB.svg" alt="Jesse, a Tag1 Innovation" width="605" height="299" loading="lazy"><img class="jl-on-dark" src="images/brand/Jesse_DarkBazaarTurquoise_RGB.svg" alt="Jesse, a Tag1 Innovation" width="605" height="299" loading="lazy"></div>
+<p><a href="https://www.tag1.com/">Tag1&nbsp;Consulting</a> · <a href="https://github.com/tag1consulting/jesse/blob/main/LICENSE">MIT license</a> · <a href="https://github.com/tag1consulting/jesse">Source on GitHub</a></p>
 </div>
 </footer>
 </div>

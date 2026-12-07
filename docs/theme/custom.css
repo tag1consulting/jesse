@@ -4,7 +4,15 @@
    Brand: Poppins type; Merge Request Navy, Node Jade, Fork Orange Red,
    Bus Factor Blue, Copyleft Purple, plus the tag1.com web palette
    (cream, turquoise, green). Square corners, no shadows, thin frames
-   with small square corner marks. The purple j> logo is Jesse's own. */
+   with small square corner marks.
+
+   Brand mark: the "Jesse, a Tag1 Innovation" lockup in images/brand/,
+   used exactly as delivered (scaled only, never recoloured or stretched).
+   Light lockup on light surfaces, the Bazaar Turquoise dark lockup on
+   navy. The TAG1 mark inside the lockup is 121.92 of the lockup's 605
+   viewBox units, so the full lockup is never drawn narrower than 380px
+   (TAG1 mark 76.6px, above the 75px minimum). Where that does not fit,
+   the word mark alone is shown. */
 
 /* ---------- Fonts (Poppins, SIL OFL, latin subset in src/fonts) ---------- */
 
@@ -35,6 +43,18 @@
   --content-max-width: 800px;
   --menu-bar-height: 56px;
   --mono-font: "Source Code Pro", ui-monospace, Menlo, Consolas, monospace;
+
+  /* Lockup geometry, in fractions of the lockup's drawn width (viewBox 605 x 299):
+     clear space around the ink is 53 units on every side. */
+  --lk-space: 0.0876;
+  --lockup: url("../images/brand/Jesse_Light_RGB.svg");
+  /* The brand accent is the colour of the TAG1 mark in the lockup on screen:
+     Fork Orange beside the light lockup, Bazaar Turquoise beside the dark one. */
+  --accent: var(--t1-orange);
+}
+html.navy, html.coal, html.ayu {
+  --lockup: url("../images/brand/Jesse_DarkBazaarTurquoise_RGB.svg");
+  --accent: var(--t1-turquoise);
 }
 
 /* Light (also used for mdBook's "rust" theme) */
@@ -50,7 +70,7 @@ html.light, html.rust, html:not(.js) {
   --sidebar-bg: var(--t1-navy);
   --sidebar-fg: #D7DEE3;
   --sidebar-non-existant: #8197A8;
-  --sidebar-active: var(--t1-green);
+  --sidebar-active: var(--t1-turquoise);
   --sidebar-spacer: rgba(209, 234, 241, 0.18);
   --sidebar-header-border-color: var(--t1-turquoise);
   --scrollbar: #6F8494;
@@ -98,7 +118,7 @@ html.navy, html.coal, html.ayu {
   --sidebar-bg: var(--t1-navy-deep);
   --sidebar-fg: #C9D4DC;
   --sidebar-non-existant: #8197A8;
-  --sidebar-active: var(--t1-green);
+  --sidebar-active: var(--t1-turquoise);
   --sidebar-spacer: rgba(209, 234, 241, 0.14);
   --sidebar-header-border-color: var(--t1-turquoise);
   --scrollbar: #4B6273;
@@ -192,22 +212,26 @@ body { background: var(--bg); color: var(--fg); font-size: 1.6rem; line-height: 
   background: var(--bg);
   border-block-end: 1px solid var(--rule);
 }
+/* The header carries the word mark alone: the full lockup would need 380px of
+   width to keep the TAG1 mark at 75px. The h1 text ("Jesse") stays as the
+   accessible name; the mark is the lockup file itself, scaled and positioned
+   so only the word (viewBox x 93.8, y 53, 458.19 x 108.09) shows in the box. */
 .menu-title {
-  font-family: "Poppins", sans-serif;
-  font-weight: 600;
-  font-size: 1.8rem;
-  color: var(--heading);
+  --wm-h: 2.2rem;
+  font-size: 0;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 0.9rem;
 }
 .menu-title::before {
   content: "";
-  width: 2.6rem;
-  height: 2.6rem;
-  background: url("../images/jesse-logo.svg") center / contain no-repeat;
   flex: none;
+  height: var(--wm-h);
+  width: calc(var(--wm-h) * 4.23897);
+  background-image: var(--lockup);
+  background-repeat: no-repeat;
+  background-size: calc(var(--wm-h) * 5.59720) auto;
+  background-position: calc(var(--wm-h) * -0.86780) calc(var(--wm-h) * -0.49033);
 }
 .icon-button, .right-buttons a { color: var(--icons); }
 
@@ -278,7 +302,7 @@ body { background: var(--bg); color: var(--fg); font-size: 1.6rem; line-height: 
 .icon-button:focus-visible, .right-buttons a:focus-visible,
 .chapter li a:focus-visible, .nav-chapters:focus-visible,
 .mobile-nav-chapters:focus-visible, .content main a:focus-visible {
-  outline: 2px solid var(--t1-orange);
+  outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
 
@@ -306,7 +330,7 @@ html:has(#git-edit-button):has(main > .jl:first-child) #mdbook-menu-bar {
   box-sizing: border-box;
   margin-inline: 0;
   padding-inline: 1.6rem;
-  background: var(--jl-white-bg);
+  background: var(--bg);
 }
 html:has(#git-edit-button):has(main > .jl:first-child) #mdbook-search-wrapper { padding-inline: 1.6rem; box-sizing: border-box; }
 
@@ -356,8 +380,8 @@ html.navy, html.coal, html.ayu {
 html:is(.navy, .coal, .ayu) :is(.jl-band-white, .jl-band-blue, .jl-band-cream) {
   --b-fg: #E3EAEE;
   --b-muted: #A9B8C3;
-  --b-head: var(--t1-green);
-  --b-eyebrow: #FFFFFF;
+  --b-head: #FFFFFF;
+  --b-eyebrow: var(--t1-turquoise);
   --b-accent: var(--t1-turquoise);
   --b-code-bg: rgba(209, 234, 241, 0.12);
   --b-code-fg: #FFFFFF;
@@ -374,39 +398,52 @@ html:is(.navy, .coal, .ayu) .jl-band-cream { --b-card-bg: #0A253B; }
 .jl .t1-eyebrow { color: var(--b-eyebrow); }
 .jl code { background: var(--b-code-bg) !important; color: var(--b-code-fg) !important; }
 .content .jl :not(pre) > code { padding: 0.05em 0.15em; }
-.content main .jl a:focus-visible { outline: 2px solid var(--t1-orange); outline-offset: 3px; }
+.content main .jl a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .content main .jl-band-purple a:focus-visible { outline-color: var(--t1-turquoise); }
 
-/* ---------- Hero ---------- */
-.jl-hero { padding-block: 7.2rem 8rem; }
-.jl-hero .jl-inner {
-  display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
-  gap: 6.4rem;
-  align-items: center;
+/* ---------- Hero ----------
+   The lockup is the hero. Everything else takes its measure from it:
+   --lk is the lockup's drawn width; the lockup's own clear space
+   (--lk-space of that width) separates it from the copy; the ink, not
+   the file's transparent margin, sits on the column edge; and the
+   headline's cap height matches the cap height of "A TAG1 INNOVATION"
+   (30.45 units, so font size = 0.0721 x --lk with Poppins caps at 0.698). */
+.jl-lockup { --lk: 380px; }
+.jl-lockup img {
+  display: block;
+  width: var(--lk);
+  max-width: none;
+  height: auto;
+  margin: calc(var(--lk) * var(--lk-space) * -1);
+  /* The ink sits on the column edge while the column is at least as wide as
+     the ink; on narrower screens (320px) the lockup centres on the column so
+     the ink stays on screen instead of dropping below 380px. */
+  margin-inline-start: min(calc(var(--lk) * var(--lk-space) * -1), calc((100% - var(--lk)) / 2));
 }
-.jl-hero .t1-eyebrow { color: var(--heading); }
+.jl-on-dark { display: none !important; }
+html:is(.navy, .coal, .ayu) .jl-on-light { display: none !important; }
+html:is(.navy, .coal, .ayu) .jl-on-dark { display: block !important; }
+
+.jl-hero { --lk: clamp(380px, 46vw, 640px); padding-block: 8rem; }
+html:is(.navy, .coal, .ayu) .jl-hero { --b-bg: var(--t1-navy); }
+.jl-hero .jl-lockup { --lk: inherit; }
+.jl-hero-copy {
+  display: grid;
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+  gap: 6.4rem;
+  align-items: start;
+  margin-top: calc(var(--lk) * var(--lk-space));
+}
 .jl-hero h1 {
-  color: var(--t1-orange);
-  font-size: clamp(3.6rem, 5.2vw, 5.8rem);
+  color: var(--heading);
+  font-size: calc(var(--lk) * 0.0721);
   font-weight: 600;
-  line-height: 1.08;
+  line-height: 1.15;
   letter-spacing: -0.015em;
-  text-transform: uppercase;
-  margin: 0 0 2.4rem;
+  margin: 0;
 }
 .jl-lede { text-wrap: pretty; font-size: 1.95rem; line-height: 1.6; max-width: 34em; margin: 0 0 3.2rem; }
 .jl-note { max-width: 46em; font-size: 1.4rem; color: var(--b-muted); margin: 2rem 0 0; }
-.jl-hero-art {
-  color: var(--b-accent);
-  aspect-ratio: 1;
-  display: grid;
-  place-items: center;
-  max-width: 380px;
-  width: 100%;
-  justify-self: end;
-}
-.jl-hero-art img { width: 58%; height: auto; display: block; }
 
 /* ---------- Links and buttons ----------
    The button follows the tag1.com link button: a label block plus a separate chevron block. */
@@ -436,7 +473,7 @@ html:is(.navy, .coal, .ayu) .jl-band-cream { --b-card-bg: #0A253B; }
   color: inherit;
   font-weight: 500;
   text-decoration: underline;
-  text-decoration-color: var(--t1-orange);
+  text-decoration-color: var(--accent);
   text-decoration-thickness: 2px;
   text-underline-offset: 0.3em;
 }
@@ -454,7 +491,7 @@ html:is(.navy, .coal, .ayu) .jl-band-cream { --b-card-bg: #0A253B; }
 .jl-works { box-sizing: border-box; padding: 6.4rem 5.6rem; color: rgba(209, 234, 241, 0.45); }
 .jl-works > * { color: var(--b-fg); }
 .jl-cols { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4.8rem; counter-reset: col; }
-.jl-col h3 { color: var(--t1-green); font-size: 2rem; font-weight: 500; margin: 0 0 1.2rem; display: flex; align-items: baseline; gap: 1rem; }
+.jl-col h3 { color: var(--b-head); font-size: 2rem; font-weight: 500; margin: 0 0 1.2rem; display: flex; align-items: baseline; gap: 1rem; }
 .jl-col h3::before { counter-increment: col; content: "0" counter(col); font-size: 1.3rem; font-weight: 600; color: var(--t1-turquoise); letter-spacing: 0.06em; }
 .jl-col p { margin: 0; font-size: 1.55rem; }
 
@@ -534,12 +571,15 @@ html:not(.navy):not(.coal):not(.ayu) .jl-band-cream .jl-read strong { color: var
 .jl-cta .jl-actions { justify-content: flex-end; }
 .jl-cta .jl-more { font-size: 1.45rem; color: var(--b-muted); margin: 0; }
 
-/* ---------- Footer line ---------- */
-.jl-foot { padding: 3.2rem 2.4rem; border-top: 1px solid var(--rule); background: var(--jl-white-bg); font-size: 1.4rem; color: var(--muted); }
-html:is(.navy, .coal, .ayu) .jl-foot { background: var(--t1-navy-deep); }
-.jl-foot .jl-inner { display: flex; flex-wrap: wrap; gap: 0.8rem 2.4rem; justify-content: space-between; }
+/* ---------- Footer: the lockup signs off the page ---------- */
+.jl-foot { padding: 5.6rem 2.4rem; border-top: 1px solid var(--rule); background: var(--jl-white-bg); font-size: 1.4rem; color: var(--muted); }
+html:is(.navy, .coal, .ayu) .jl-foot { background: var(--t1-navy); }
+.jl-foot .jl-inner { display: flex; flex-wrap: wrap; gap: 3.2rem 4.8rem; justify-content: space-between; align-items: flex-end; }
+/* A flex item: give the lockup box the ink's width (or the whole row when narrower) */
+.jl-foot .jl-lockup { width: min(100%, calc(var(--lk) * (1 - 2 * var(--lk-space)))); }
 .jl-foot p { margin: 0; }
-.jl-foot a:is(:link, :visited) { color: inherit; }
+.jl-foot a:is(:link, :visited) { color: inherit; text-underline-offset: 0.2em; }
+.jl-foot a:hover { color: var(--heading); }
 
 /* ---------- Responsive ---------- */
 @media (max-width: 1100px) {
@@ -548,15 +588,15 @@ html:is(.navy, .coal, .ayu) .jl-foot { background: var(--t1-navy-deep); }
   .jl-cta .jl-actions { justify-content: flex-start; }
 }
 @media (max-width: 960px) {
-  .jl-hero-art { display: none; }
-  .jl-hero .jl-inner, .jl-brief-wrap { grid-template-columns: minmax(0, 1fr); gap: 4rem; }
+  .jl-hero-copy { grid-template-columns: minmax(0, 1fr); gap: 2.4rem; }
+  .jl-brief-wrap { grid-template-columns: minmax(0, 1fr); gap: 4rem; }
   .jl-reads { grid-template-columns: minmax(0, 1fr); gap: 2.4rem; }
   .jl-cols, .jl-cards { grid-template-columns: minmax(0, 1fr); gap: 3.2rem; }
   .jl-card { grid-template-rows: none; grid-row: auto; }
 }
 @media (max-width: 600px) {
   .jl-band { padding: 5.6rem 1.6rem; }
-  .jl-hero { padding-block: 4rem 5.6rem; }
+  .jl-hero { padding-block: 4.8rem 5.6rem; }
   .jl-foot { padding-inline: 1.6rem; }
   .jl-works, .jl-cta { padding: 4rem 2.4rem; }
   .jl-card { padding: 2.4rem 2rem; }
@@ -584,9 +624,11 @@ html:is(.navy, .coal, .ayu) .jl-foot { background: var(--t1-navy-deep); }
   .jl-band, .jl-foot { padding: 2rem 0; background: none !important; }
   .jl-band *, .jl-band a:link, .jl-band a:visited, .jl-foot, .jl-foot * { color: #061E32 !important; }
   .jl-band code { background: #F5F5F5 !important; color: #4B185E !important; }
-  .jl-hero-art { display: none; }
+  :root, html:is(.navy, .coal, .ayu) { --lockup: url("../images/brand/Jesse_Light_RGB.svg"); }
+  html:is(.light, .rust, .navy, .coal, .ayu) .jl-on-light, .jl-on-light { display: block !important; }
+  html:is(.light, .rust, .navy, .coal, .ayu) .jl-on-dark, .jl-on-dark { display: none !important; }
   .jl-col h3::before { color: #15787C !important; }
-  .jl-hero h1 { color: #E65C00 !important; }
+  .jl-hero h1 { color: #061E32 !important; }
   .t1-frame::before { display: none; }
   .t1-frame, .jl-works, .jl-cta { border-color: #BDC2C2 !important; }
   .jl-window-bar { background: none !important; border-bottom: 1px solid #BDC2C2; }
@@ -609,10 +651,10 @@ html:is(.navy, .coal, .ayu) .jl-foot { background: var(--t1-navy-deep); }
 .content :not(pre) > code { hyphens: none; }
 html:is(.navy, .coal, .ayu) .content pre > code { background: var(--t1-navy-deep); }
 .chapter li.chapter-item > .chapter-link-wrapper > span { color: var(--sidebar-fg); font-weight: 500; }
-/* mdBook 0.5 lists the current page's headings under the active chapter; keep only the chapter green */
+/* mdBook 0.5 lists the current page's headings under the active chapter; keep only the chapter highlighted */
 .chapter li.header-item a.header-in-summary { color: var(--sidebar-fg); font-weight: 400; }
-.chapter li.header-item a.current-header { color: var(--t1-turquoise); }
-#mdbook-searchbar:focus { outline: 2px solid var(--t1-orange); outline-offset: 0; }
+.chapter li.header-item a.current-header { color: #FFFFFF; font-weight: 500; }
+#mdbook-searchbar:focus { outline: 2px solid var(--accent); outline-offset: 0; }
 .content table td { vertical-align: top; }
 @media (max-width: 600px) {
   .content table td, .content table th { padding: 0.6rem 0.8rem; }
@@ -625,7 +667,7 @@ html.ayu .content pre .hljs-tag { color: #5CCFE6; }
 /* Closing round */
 .jl :target::before { content: none; }
 .jl [id] { scroll-margin-top: calc(var(--menu-bar-height) + 4rem); }
-.content pre > code:focus-visible { outline: 2px solid var(--t1-orange); outline-offset: 2px; }
+.content pre > code:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (forced-colors: active) {
   .jl-btn span { border: 1px solid ButtonText; }
   .jl-window { border: 1px solid CanvasText; }
@@ -633,4 +675,24 @@ html.ayu .content pre .hljs-tag { color: #5CCFE6; }
 }
 @media (prefers-reduced-motion: reduce) {
   .sidebar, .page-wrapper, .nav-chapters, .icon-button, .jl-btn span { transition: none !important; }
+}
+
+/* ---------- Every docs page signs off with the full lockup ----------
+   Drawn at 380px (TAG1 mark 76.6px), ink aligned to the text column, its own
+   clear space below the rule. Not on the landing page, which has its own,
+   and not in print.html. */
+html:has(#git-edit-button):not(:has(main > .jl:first-child)) .content main::after {
+  content: "";
+  content: "" / "Jesse, a Tag1 Innovation";
+  display: block;
+  margin-top: 6.4rem;
+  /* Columns narrower than the 313.4px of ink (380px wide minus clear space):
+     the box grows evenly past both sides so the ink is never clipped. */
+  margin-inline: min(0px, calc((100% - 380px * (1 - 2 * var(--lk-space))) / 2));
+  border-top: 1px solid var(--rule);
+  height: calc(380px * (299 / 605) - 380px * var(--lk-space));
+  background-image: var(--lockup);
+  background-repeat: no-repeat;
+  background-size: 380px auto;
+  background-position: calc(380px * var(--lk-space) * -1) 0;
 }
