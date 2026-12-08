@@ -17,8 +17,8 @@
 //   5. The Jesse app icon (the j> mark) is not in the home hero. It is loaded
 //      and visible lower on the home page, in the "Set up your own" section,
 //      at 320, 390 and 1440px, small (48 to 64px), not overflowing the
-//      viewport, inside a link to the Jesse app repository, and a text link
-//      with a name goes there too.
+//      viewport, inside a link to the Jesse app repository, and a visible
+//      text link in the same block goes there too.
 //   6. Once, on the home page: the SVG favicon, the PNG fallback and the
 //      180x180 apple-touch-icon are all linked and load as their formats, and
 //      the SVG favicon is the app icon file itself.
@@ -115,7 +115,14 @@ for (const theme of ['light', 'navy']) {
         if (i.inkL < 0 || i.inkR > r.vw) fail(`${theme} ${width} home lockup ${n}: ink ${i.inkL.toFixed(1)}..${i.inkR.toFixed(1)} outside 0..${r.vw}`);
       }
       const app = await page.evaluate(async ([APP_ICON, APP_REPO]) => {
-        const icons = [...document.querySelectorAll('img')].filter(i => i.getAttribute('src') === APP_ICON);
+        // Match on the resolved URL, so any relative spelling of the icon's path counts.
+        const iconUrl = new URL(APP_ICON, document.baseURI).href;
+        const icons = [...document.querySelectorAll('img')].filter(i => i.src === iconUrl);
+        const shown = el => {
+          for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e); if (c.display === 'none' || c.visibility === 'hidden' || parseFloat(c.opacity) === 0) return false; }
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.height > 0;
+        };
         const inHero = icons.filter(i => i.closest('.jl-hero')).length;
         const lower = icons.filter(i => !i.closest('.jl-hero'));
         const out = { inHero, count: lower.length, vw: document.documentElement.clientWidth };
@@ -126,11 +133,12 @@ for (const theme of ['light', 'navy']) {
         await img.decode().catch(() => {});
         const b = img.getBoundingClientRect();
         const hero = document.querySelector('.jl-hero');
-        let visible = true;
-        for (let e = img; e; e = e.parentElement) { const c = getComputedStyle(e); if (c.display === 'none' || c.visibility === 'hidden' || parseFloat(c.opacity) === 0) visible = false; }
+        const visible = shown(img);
         const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
         const link = img.closest('a');
-        const textLinks = [...document.querySelectorAll('a')].filter(a => a !== link && a.getAttribute('href') === APP_REPO && a.textContent.trim().length > 0 && a.offsetWidth > 0);
+        // The text link must be in the app block itself, next to the icon.
+        const block = img.closest('.jl-app');
+        const textLinks = block ? [...block.querySelectorAll('a')].filter(a => a !== link && a.getAttribute('href') === APP_REPO && a.textContent.trim().length > 0 && shown(a)) : [];
         return Object.assign(out, {
           ok: img.complete && img.naturalWidth > 0, visible, onTop: hit === img || (link && link.contains(hit)),
           alt: img.getAttribute('alt') || '', href: link ? link.getAttribute('href') : null,
@@ -148,7 +156,7 @@ for (const theme of ['light', 'navy']) {
         if (app.l < 0 || app.r > app.vw) fail(`${theme} ${width} home: app icon ${app.l.toFixed(1)}..${app.r.toFixed(1)} outside 0..${app.vw}`);
         if (app.href !== APP_REPO) fail(`${theme} ${width} home: app icon links to ${app.href}, expected ${APP_REPO}`);
         if (app.alt.trim().length < 10) fail(`${theme} ${width} home: app icon alt "${app.alt}" is not descriptive`);
-        if (app.textLinks < 1) fail(`${theme} ${width} home: no visible text link to ${APP_REPO}`);
+        if (app.textLinks < 1) fail(`${theme} ${width} home: no visible text link to ${APP_REPO} in the app block`);
       }
       if (theme === 'light' && width === 1440) await checkFavicons(page);
       const wm = await page.evaluate(() => { const s = getComputedStyle(document.querySelector('.menu-title'), '::before'); return [s.visibility, s.backgroundImage]; });

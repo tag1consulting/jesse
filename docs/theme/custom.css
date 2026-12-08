@@ -570,11 +570,10 @@ html:not(.navy):not(.coal):not(.ayu) .jl-band-cream .jl-read strong { color: var
 .jl-cta-side { display: grid; gap: 2rem; justify-items: end; }
 .jl-cta .jl-actions { justify-content: flex-end; }
 .jl-cta .jl-more { font-size: 1.45rem; color: var(--b-muted); margin: 0; }
-/* The Jesse app: a small aside under the recipes line, not part of the hero.
-   The j> icon is the app icon as shipped (its own rounded square, only
-   scaled) beside one line about the app; both link to the app's repository.
-   Kept quieter than the Quick start button: small icon, muted text, a thin
-   rule above it. */
+/* The Jesse app: a small aside under the recipes line, not part of the hero,
+   kept quieter than the Quick start button. The j> icon is the app icon as
+   shipped (its own rounded square, only scaled) beside a sentence about the
+   app; both link to the app's repository. */
 .jl-cta .jl-app {
   display: grid;
   grid-template-columns: 5.6rem minmax(0, 1fr);
