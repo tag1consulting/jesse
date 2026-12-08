@@ -445,38 +445,6 @@ html:is(.navy, .coal, .ayu) .jl-hero { --b-bg: var(--t1-navy); }
 .jl-lede { text-wrap: pretty; font-size: 1.95rem; line-height: 1.6; max-width: 34em; margin: 0 0 3.2rem; }
 .jl-note { max-width: 46em; font-size: 1.4rem; color: var(--b-muted); margin: 2rem 0 0; }
 
-/* The app icon: the lockup is the brand, the j> mark is the Jesse app. It is
-   drawn as an app icon on a home screen (its own rounded tile, a short label
-   underneath) and kept small, at the far end of the lockup's row on wide
-   screens and just below the lockup on narrow ones, so it never competes with
-   the lockup. The SVG is the app icon as shipped, only scaled. */
-.jl-hero .jl-inner { position: relative; }
-.jl-app {
-  position: absolute;
-  /* Centred on the word "Jesse" (lockup units 53 to 161 of 605). The lockup's
-     negative top margin collapses through .jl-inner, so the ink starts one
-     clear space below the top of this box. */
-  top: calc(var(--lk) * 107 / 605 - 4.8rem);
-  right: 0;
-  width: 9.6rem;
-  margin: 0;
-  text-align: center;
-}
-.jl-app img {
-  display: block;
-  width: 100%;
-  height: auto;
-  filter: drop-shadow(0 0.4rem 1.2rem rgba(6, 30, 50, 0.18));
-}
-html:is(.navy, .coal, .ayu) .jl-app img { filter: none; }
-.jl-app figcaption {
-  margin-top: 0.8rem;
-  font-size: 1.3rem;
-  font-weight: 500;
-  line-height: 1.3;
-  color: var(--b-muted);
-}
-
 /* ---------- Links and buttons ----------
    The button follows the tag1.com link button: a label block plus a separate chevron block. */
 .jl-actions { display: flex; flex-wrap: wrap; gap: 1.6rem 2.4rem; align-items: center; }
@@ -602,6 +570,30 @@ html:not(.navy):not(.coal):not(.ayu) .jl-band-cream .jl-read strong { color: var
 .jl-cta-side { display: grid; gap: 2rem; justify-items: end; }
 .jl-cta .jl-actions { justify-content: flex-end; }
 .jl-cta .jl-more { font-size: 1.45rem; color: var(--b-muted); margin: 0; }
+/* The Jesse app: a small aside under the recipes line, not part of the hero.
+   The j> icon is the app icon as shipped (its own rounded square, only
+   scaled) beside one line about the app; both link to the app's repository.
+   Kept quieter than the Quick start button: small icon, muted text, a thin
+   rule above it. */
+.jl-cta .jl-app {
+  display: grid;
+  grid-template-columns: 5.6rem minmax(0, 1fr);
+  gap: 1.6rem;
+  align-items: start;
+  max-width: 44rem;
+  padding-top: 2rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.28);
+}
+.jl-app-icon { display: block; border-radius: 22%; }
+.jl-app-icon img {
+  display: block;
+  width: 5.6rem;
+  height: auto;
+  border-radius: 22%;
+  /* A hairline ring so the purple icon stays distinct on the purple band. */
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6);
+}
+.jl-cta .jl-app p { font-size: 1.45rem; line-height: 1.6; color: var(--b-muted); }
 
 /* ---------- Footer: the lockup signs off the page ---------- */
 .jl-foot { padding: 5.6rem 2.4rem; border-top: 1px solid var(--rule); background: var(--jl-white-bg); font-size: 1.4rem; color: var(--muted); }
@@ -621,17 +613,6 @@ html:is(.navy, .coal, .ayu) .jl-foot { background: var(--t1-navy); }
 }
 @media (max-width: 960px) {
   .jl-hero-copy { grid-template-columns: minmax(0, 1fr); gap: 2.4rem; }
-  .jl-app {
-    position: static;
-    width: auto;
-    display: flex;
-    align-items: center;
-    gap: 1.2rem;
-    margin-top: calc(var(--lk) * var(--lk-space));
-    text-align: start;
-  }
-  .jl-app img { width: 5.6rem; }
-  .jl-app figcaption { margin: 0; }
   .jl-brief-wrap { grid-template-columns: minmax(0, 1fr); gap: 4rem; }
   .jl-reads { grid-template-columns: minmax(0, 1fr); gap: 2.4rem; }
   .jl-cols, .jl-cards { grid-template-columns: minmax(0, 1fr); gap: 3.2rem; }
@@ -644,6 +625,8 @@ html:is(.navy, .coal, .ayu) .jl-foot { background: var(--t1-navy); }
   .jl-works, .jl-cta { padding: 4rem 2.4rem; }
   .jl-card { padding: 2.4rem 2rem; }
   .jl-lede { font-size: 1.75rem; }
+  .jl-cta .jl-app { grid-template-columns: 4.8rem minmax(0, 1fr); gap: 1.4rem; }
+  .jl-app-icon img { width: 4.8rem; }
   .jl-brief { padding: 1.6rem; font-size: 1.4rem; }
   .jl-brief dl { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .jl-brief dt { margin-top: 0.4rem; }
