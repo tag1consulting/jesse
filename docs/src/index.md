@@ -2,7 +2,6 @@
 <section class="jl-band jl-band-white jl-hero">
 <div class="jl-inner">
 <div class="jl-lockup"><img class="jl-on-light" src="images/brand/Jesse_Light_RGB.svg" alt="Jesse, a Tag1 Innovation" width="605" height="299"><img class="jl-on-dark" src="images/brand/Jesse_DarkBazaarTurquoise_RGB.svg" alt="Jesse, a Tag1 Innovation" width="605" height="299"></div>
-<figure class="jl-app"><img src="images/brand/jesse-app-icon.svg" alt="Jesse app icon: a lowercase j and a &gt; prompt" width="512" height="512"><figcaption>The Jesse app</figcaption></figure>
 <div class="jl-hero-copy">
 <h1 id="jesse">An AI assistant built from a folder of text files</h1>
 <div>
@@ -124,6 +123,10 @@
 <a class="jl-link" href="https://github.com/tag1consulting/jesse/tree/main/template">Template on GitHub</a>
 </div>
 <p class="jl-more">Then add the <a class="jl-link" href="recipes/index.html">recipes</a> you need: step&#8209;by&#8209;step add&#8209;ons for things like email, Slack, WhatsApp, quick notes from an iPhone, birthday reminders and vault search.</p>
+<div class="jl-app">
+<a class="jl-app-icon" href="https://github.com/jeremyandrews/jesse-app" tabindex="-1"><img src="images/brand/jesse-app-icon.svg" alt="Jesse app icon: a lowercase j and a &gt; prompt" width="512" height="512" loading="lazy"></a>
+<p><a class="jl-link" href="https://github.com/jeremyandrews/jesse-app">The Jesse app</a> is an iPhone app, still a proof of concept, for asking and updating your vault in plain language: it hands each request to the agent on your own computer.</p>
+</div>
 </div>
 </div>
 </section>

@@ -14,9 +14,11 @@
 //      nothing scrolls sideways.
 //   3. Printing the home page from either theme shows the light lockup.
 //   4. The header word mark is painted on the home page and on docs pages.
-//   5. The Jesse app icon (the j> mark) is loaded and visible in the home hero
-//      at 320, 390 and 1440px, fully on screen, clear of the lockup ink and
-//      much smaller than the lockup.
+//   5. The Jesse app icon (the j> mark) is not in the home hero. It is loaded
+//      and visible lower on the home page, in the "Set up your own" section,
+//      at 320, 390 and 1440px, small (48 to 64px), not overflowing the
+//      viewport, inside a link to the Jesse app repository, and a visible
+//      text link in the same block goes there too.
 //   6. Once, on the home page: the SVG favicon, the PNG fallback and the
 //      180x180 apple-touch-icon are all linked and load as their formats, and
 //      the SVG favicon is the app icon file itself.
@@ -48,8 +50,10 @@ const base = `http://127.0.0.1:${server.address().port}/`;
 // Lockup geometry in viewBox units (605 x 299): ink spans x 53..552, TAG1 mark is 121.92 wide.
 const VB_W = 605, CLEAR = 53, INK_W = 499, MARK_W = 121.92;
 
-// App icon: the hero shows images/brand/jesse-app-icon.svg; the SVG favicon is a copy of it.
+// App icon: the home page shows images/brand/jesse-app-icon.svg below the hero,
+// linked to the app's repository; the SVG favicon is a copy of it.
 const APP_ICON = 'images/brand/jesse-app-icon.svg';
+const APP_REPO = 'https://github.com/jeremyandrews/jesse-app';
 
 const failures = [];
 const fail = msg => failures.push(msg);
@@ -110,35 +114,49 @@ for (const theme of ['light', 'navy']) {
         if (mark < 75) fail(`${theme} ${width} home lockup ${n}: TAG1 mark ${mark.toFixed(1)}px < 75px`);
         if (i.inkL < 0 || i.inkR > r.vw) fail(`${theme} ${width} home lockup ${n}: ink ${i.inkL.toFixed(1)}..${i.inkR.toFixed(1)} outside 0..${r.vw}`);
       }
-      const app = await page.evaluate(([APP_ICON, VB_W, CLEAR]) => {
-        const img = document.querySelector('.jl-hero .jl-app img');
-        if (!img) return null;
-        const b = img.getBoundingClientRect();
-        const shown = [...document.querySelectorAll('.jl-hero .jl-lockup img')].find(i => getComputedStyle(i).display !== 'none');
-        if (!shown) return { noLockup: true };
-        const lk = shown.getBoundingClientRect();
-        const s = lk.width / VB_W;
-        const ink = { l: lk.left + CLEAR * s, r: lk.right - CLEAR * s, t: lk.top + CLEAR * s, b: lk.bottom - CLEAR * s };
-        let visible = true;
-        for (let e = img; e; e = e.parentElement) { const c = getComputedStyle(e); if (c.display === 'none' || c.visibility === 'hidden' || parseFloat(c.opacity) === 0) visible = false; }
-        const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
-        return {
-          src: img.getAttribute('src'), ok: img.complete && img.naturalWidth > 0, visible, onTop: hit === img,
-          l: b.left, r: b.right, t: b.top, b: b.bottom, w: b.width, h: b.height,
-          vw: document.documentElement.clientWidth, vh: document.documentElement.clientHeight, lkW: lk.width,
-          overlap: b.left < ink.r && b.right > ink.l && b.top < ink.b && b.bottom > ink.t,
+      const app = await page.evaluate(async ([APP_ICON, APP_REPO]) => {
+        // Match on the resolved URL, so any relative spelling of the icon's path counts.
+        const iconUrl = new URL(APP_ICON, document.baseURI).href;
+        const icons = [...document.querySelectorAll('img')].filter(i => i.src === iconUrl);
+        const shown = el => {
+          for (let e = el; e; e = e.parentElement) { const c = getComputedStyle(e); if (c.display === 'none' || c.visibility === 'hidden' || parseFloat(c.opacity) === 0) return false; }
+          const r = el.getBoundingClientRect();
+          return r.width > 0 && r.height > 0;
         };
-      }, [APP_ICON, VB_W, CLEAR]);
-      if (!app) fail(`${theme} ${width} home: no app icon in the hero`);
-      else if (app.noLockup) fail(`${theme} ${width} home: no hero lockup shown to place the app icon against`);
+        const inHero = icons.filter(i => i.closest('.jl-hero')).length;
+        const lower = icons.filter(i => !i.closest('.jl-hero'));
+        const out = { inHero, count: lower.length, vw: document.documentElement.clientWidth };
+        const img = lower.find(i => i.closest('.jl-band')?.querySelector('#set-up-your-own'));
+        if (!img) return out;
+        // The icon is loading="lazy": bring it on screen and let it load before measuring.
+        img.scrollIntoView({ block: 'center' });
+        await img.decode().catch(() => {});
+        const b = img.getBoundingClientRect();
+        const hero = document.querySelector('.jl-hero');
+        const visible = shown(img);
+        const hit = document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2);
+        const link = img.closest('a');
+        // The text link must be in the app block itself, next to the icon.
+        const block = img.closest('.jl-app');
+        const textLinks = block ? [...block.querySelectorAll('a')].filter(a => a !== link && a.getAttribute('href') === APP_REPO && a.textContent.trim().length > 0 && shown(a)) : [];
+        return Object.assign(out, {
+          ok: img.complete && img.naturalWidth > 0, visible, onTop: hit === img || (link && link.contains(hit)),
+          alt: img.getAttribute('alt') || '', href: link ? link.getAttribute('href') : null,
+          belowHero: b.top + window.scrollY >= hero.getBoundingClientRect().bottom + window.scrollY,
+          l: b.left, r: b.right, w: b.width, h: b.height, textLinks: textLinks.length,
+        });
+      }, [APP_ICON, APP_REPO]);
+      if (app.inHero) fail(`${theme} ${width} home: the app icon is still in the hero`);
+      if (app.count !== 1) fail(`${theme} ${width} home: expected 1 app icon below the hero, got ${app.count}`);
+      if (app.ok === undefined) fail(`${theme} ${width} home: no app icon in the "Set up your own" section`);
       else {
-        if (app.src !== APP_ICON) fail(`${theme} ${width} home: hero app icon is ${app.src}, expected ${APP_ICON}`);
-        if (!app.ok || !app.visible || !app.onTop) fail(`${theme} ${width} home: hero app icon not shown (loaded ${app.ok}, visible ${app.visible}, on top ${app.onTop})`);
-        if (app.w < 40 || app.h < 40) fail(`${theme} ${width} home: hero app icon only ${app.w.toFixed(1)}x${app.h.toFixed(1)}px`);
-        if (app.w > app.lkW / 4) fail(`${theme} ${width} home: hero app icon ${app.w.toFixed(1)}px competes with the ${app.lkW.toFixed(1)}px lockup`);
-        if (app.l < 0 || app.r > app.vw) fail(`${theme} ${width} home: hero app icon ${app.l.toFixed(1)}..${app.r.toFixed(1)} outside 0..${app.vw}`);
-        if (app.t < 0 || app.b > app.vh) fail(`${theme} ${width} home: hero app icon rows ${app.t.toFixed(1)}..${app.b.toFixed(1)} outside 0..${app.vh}`);
-        if (app.overlap) fail(`${theme} ${width} home: hero app icon overlaps the lockup ink`);
+        if (!app.ok || !app.visible || !app.onTop) fail(`${theme} ${width} home: app icon not shown (loaded ${app.ok}, visible ${app.visible}, on top ${app.onTop})`);
+        if (!app.belowHero) fail(`${theme} ${width} home: app icon is not below the hero`);
+        if (app.w < 48 || app.w > 64 || Math.abs(app.w - app.h) > 0.5) fail(`${theme} ${width} home: app icon is ${app.w.toFixed(1)}x${app.h.toFixed(1)}px, expected a 48 to 64px square`);
+        if (app.l < 0 || app.r > app.vw) fail(`${theme} ${width} home: app icon ${app.l.toFixed(1)}..${app.r.toFixed(1)} outside 0..${app.vw}`);
+        if (app.href !== APP_REPO) fail(`${theme} ${width} home: app icon links to ${app.href}, expected ${APP_REPO}`);
+        if (app.alt.trim().length < 10) fail(`${theme} ${width} home: app icon alt "${app.alt}" is not descriptive`);
+        if (app.textLinks < 1) fail(`${theme} ${width} home: no visible text link to ${APP_REPO} in the app block`);
       }
       if (theme === 'light' && width === 1440) await checkFavicons(page);
       const wm = await page.evaluate(() => { const s = getComputedStyle(document.querySelector('.menu-title'), '::before'); return [s.visibility, s.backgroundImage]; });
