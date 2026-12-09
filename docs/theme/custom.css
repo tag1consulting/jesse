@@ -424,11 +424,8 @@ html:is(.navy, .coal, .ayu) .jl-band-cream { --b-card-bg: #0A253B; }
 html:is(.navy, .coal, .ayu) .jl-on-light { display: none !important; }
 html:is(.navy, .coal, .ayu) .jl-on-dark { display: block !important; }
 
-/* Stacked (phones and tablets): lockup, headline, intro, buttons, license line.
-   From a 900px wide hero up (about a 1024px window), one two column grid:
-   the lockup with the headline under it on the left, the intro, buttons and
-   license line on the right, centred against the left column, so the hero
-   fills the first screen instead of leaving its right half empty. */
+/* The two columns key on the hero's own width (a container query), not the
+   window's: 900px of hero is about a 1024px window, less once the sidebar is open. */
 .jl-hero { --lk: clamp(380px, 46vw, 520px); padding-block: 6.4rem; container-type: inline-size; }
 html:is(.navy, .coal, .ayu) .jl-hero { --b-bg: var(--t1-navy); }
 .jl-hero .jl-lockup { --lk: inherit; }
