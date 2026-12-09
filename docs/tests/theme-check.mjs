@@ -20,12 +20,20 @@
 //      viewport, inside a link to the Jesse app repository, and a visible
 //      text link in the same block goes there too.
 //   6. Once, on the home page: the SVG favicon, the PNG fallback and the
-//      180x180 apple-touch-icon are all linked and load as their formats, and
-//      the SVG favicon is the app icon file itself.
+//      180x180 apple-touch-icon are all linked and load as their formats, none
+//      links the app icon, the SVG and PNG favicons are the lockup's white J on
+//      navy (matched by SHA-256 below), and the touch icon's pixels match that
+//      SVG drawn at 180x180.
+//   7. At 1440x900 and 1280x800 the home hero uses the first screen: the hero
+//      Quick start link is visible and fully inside the viewport on load, and
+//      in the part of the hero on screen, padding included, there is no empty
+//      rectangle taller than 120px and wider than half the hero's content
+//      column (the lockup sitting alone with the right half empty beside it).
 
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 
 // Absolute, so the server's path containment check also works for a relative argument.
 const root = path.resolve(process.argv[2] || '');
@@ -51,16 +59,70 @@ const base = `http://127.0.0.1:${server.address().port}/`;
 const VB_W = 605, CLEAR = 53, INK_W = 499, MARK_W = 121.92;
 
 // App icon: the home page shows images/brand/jesse-app-icon.svg below the hero,
-// linked to the app's repository; the SVG favicon is a copy of it.
+// linked to the app's repository. It is not the favicon.
 const APP_ICON = 'images/brand/jesse-app-icon.svg';
 const APP_REPO = 'https://github.com/jeremyandrews/jesse-app';
+
+// The favicons are the lockup's white J on navy: docs/theme/favicon.svg and
+// favicon.png as shipped in PR 21 (SHA-256 of each file). The touch icon,
+// docs/src/apple-touch-icon.png, is that SVG rendered at 180x180 and is
+// compared by its pixels, so re-encoding it does not matter.
+const WHITE_J = {
+  svg: '4c4f4d092a0e803b7bd97d0f0b006dead19af1bc079f8720c55b6279ec428c60',
+  png: '4a8ac2c00f1253c5967581fc82dd24db9017e7086aab51bf0baa46f49be31dd6',
+};
+const sha256 = b => crypto.createHash('sha256').update(b).digest('hex');
+
+// Tallest empty rectangle wider than half the column. `parts` are content boxes
+// {l, r, t, b}; `col` is the column {l, r}; rows run from `top` to `bottom`.
+// A row can have at most one gap wider than half the column, so a qualifying
+// rectangle lies inside that gap on every row it spans: for each end row, walk
+// back while the running intersection of those gaps stays wider than half.
+function emptyRun(parts, col, top, bottom) {
+  const half = (col.r - col.l) / 2, gaps = [];
+  for (let y = Math.floor(top); y < Math.ceil(bottom); y++) {
+    const xs = parts.filter(p => p.t <= y + 0.5 && p.b > y + 0.5).map(p => [Math.max(p.l, col.l), Math.min(p.r, col.r)]).filter(([l, r]) => r > l).sort((a, b) => a[0] - b[0]);
+    let x = col.l, g = null;
+    for (const [l, r] of [...xs, [col.r, col.r]]) { if (l - x > half) g = [x, l]; x = Math.max(x, r); }
+    gaps.push(g);
+  }
+  let worst = 0, at = 0;
+  for (let j = 0; j < gaps.length; j++) {
+    let L = -Infinity, R = Infinity;
+    for (let i = j; i >= 0 && gaps[i]; i--) {
+      L = Math.max(L, gaps[i][0]); R = Math.min(R, gaps[i][1]);
+      if (R - L <= half) break;
+      if (j - i + 1 > worst) { worst = j - i + 1; at = Math.floor(top) + i; }
+    }
+  }
+  return { worst, at };
+}
+// The rule itself, on fixed boxes in a 1000px column.
+{
+  const col = { l: 0, r: 1000 };
+  const cases = [
+    // Left 60% empty for 70px, then right 60% empty for 70px: no single rectangle is taller than 70px.
+    [[{ l: 600, r: 1000, t: 0, b: 70 }, { l: 0, r: 400, t: 70, b: 140 }], 140, 70],
+    // The right 60% empty for 140px beside a block on the left.
+    [[{ l: 0, r: 400, t: 0, b: 140 }], 140, 140],
+    // A full width empty band of 200px under the content (bottom padding) counts too.
+    [[{ l: 0, r: 1000, t: 0, b: 50 }], 250, 200],
+    // Gap [0,600] for 50px, the full width for 50px, then [440,1000] for 100px:
+    // the last 150 rows hold a 560px wide rectangle, though all 200 rows do not.
+    [[{ l: 600, r: 1000, t: 0, b: 50 }, { l: 0, r: 440, t: 100, b: 200 }], 200, 150],
+  ];
+  for (const [n, [parts, bottom, want]] of cases.entries()) {
+    const got = emptyRun(parts, col, 0, bottom).worst;
+    if (got !== want) { console.log(`FAIL\n  emptyRun self test ${n}: got ${got}, expected ${want}`); process.exit(1); }
+  }
+}
 
 const failures = [];
 const fail = msg => failures.push(msg);
 const browser = await chromium.launch();
 
-async function open(url, theme, width, media) {
-  const ctx = await browser.newContext({ viewport: { width, height: 800 } });
+async function open(url, theme, width, media, height = 800) {
+  const ctx = await browser.newContext({ viewport: { width, height } });
   await ctx.addInitScript(t => localStorage.setItem('mdbook-theme', t), theme);
   const page = await ctx.newPage();
   if (media) await page.emulateMedia({ media });
@@ -68,13 +130,11 @@ async function open(url, theme, width, media) {
   return [ctx, page];
 }
 
-// Favicons, read from a home page already open: the SVG favicon is the app icon
-// file, the PNG fallback is a PNG, and the touch icon is a 180x180 PNG.
+// Favicons, read from a home page already open: the SVG favicon, the PNG
+// fallback and the 180x180 touch icon are the white J files, not the app icon.
 const PNG_SIG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
 async function checkFavicons(page) {
   const links = await page.evaluate(() => [...document.querySelectorAll('link[rel~="icon"], link[rel="apple-touch-icon"]')].map(l => ({ rel: l.rel, href: l.href })));
-  const appIcon = fs.existsSync(path.join(root, APP_ICON)) ? fs.readFileSync(path.join(root, APP_ICON)) : null;
-  if (!appIcon) fail(`favicon: ${APP_ICON} missing from the build`);
   const svg = links.find(l => l.rel !== 'apple-touch-icon' && l.href.endsWith('.svg'));
   const png = links.find(l => l.rel !== 'apple-touch-icon' && l.href.endsWith('.png'));
   const touch = links.find(l => l.rel === 'apple-touch-icon');
@@ -82,15 +142,34 @@ async function checkFavicons(page) {
   if (!png) fail(`favicon: no PNG fallback icon link (${JSON.stringify(links)})`);
   if (!touch) fail('favicon: no apple-touch-icon link');
   for (const l of [svg, png, touch].filter(Boolean)) {
+    if (l.href.includes('jesse-app-icon')) fail(`favicon: ${l.rel} links the app icon (${l.href})`);
     const r = await page.request.get(l.href);
     if (!r.ok()) { fail(`favicon: ${l.rel} ${l.href} returned ${r.status()}`); continue; }
     const body = await r.body();
-    if (l === svg) {
-      if (appIcon && !body.equals(appIcon)) fail(`favicon: ${l.href} is not ${APP_ICON}`);
-      continue;
-    }
+    if (l !== touch && sha256(body) !== (l === svg ? WHITE_J.svg : WHITE_J.png)) fail(`favicon: ${l.rel} ${l.href} is not the white J asset (sha256 ${sha256(body)})`);
+    if (l === svg) continue;
     if (body.length < 24 || !body.subarray(0, 8).equals(PNG_SIG)) { fail(`favicon: ${l.rel} ${l.href} is not a PNG`); continue; }
     if (l === touch && (body.readUInt32BE(16) !== 180 || body.readUInt32BE(20) !== 180)) fail(`favicon: apple-touch-icon is ${body.readUInt32BE(16)}x${body.readUInt32BE(20)}, expected 180x180`);
+  }
+  // The touch icon is the white J SVG drawn at 180x180: compare decoded pixels.
+  if (svg && touch) {
+    const d = await page.evaluate(async ([a, b]) => {
+      const draw = async src => {
+        const i = new Image(); i.src = src; await i.decode();
+        const c = document.createElement('canvas'); c.width = c.height = 180;
+        const x = c.getContext('2d'); x.drawImage(i, 0, 0, 180, 180);
+        return x.getImageData(0, 0, 180, 180).data;
+      };
+      const [p, q] = [await draw(a), await draw(b)];
+      let off = 0, sum = 0;
+      for (let k = 0; k < p.length; k += 4) {
+        const m = Math.max(...[0, 1, 2, 3].map(c => Math.abs(p[k + c] - q[k + c])));
+        sum += m; if (m > 32) off++;
+      }
+      return { off, mean: sum / (p.length / 4) };
+    }, [svg.href, touch.href]).catch(e => ({ error: String(e) }));
+    if (d.error) fail(`favicon: could not compare the touch icon with the SVG favicon (${d.error})`);
+    else if (d.off > 180 * 180 * 0.005 || d.mean > 2) fail(`favicon: apple-touch-icon does not match the white J SVG at 180x180 (${d.off} pixels off, mean difference ${d.mean.toFixed(2)})`);
   }
 }
 
@@ -183,6 +262,39 @@ for (const theme of ['light', 'navy']) {
       if (wm !== 'visible') fail(`${theme} ${width} docs: header word mark hidden`);
       await ctx.close();
     }
+  }
+  // First screen at desktop sizes: the hero Quick start is on screen and the hero has no large empty region.
+  for (const [width, height] of [[1440, 900], [1280, 800]]) {
+    const [ctx, page] = await open('', theme, width, null, height);
+    const r = await page.evaluate(([VB_W, CLEAR, INK_W]) => {
+      const hero = document.querySelector('.jl-hero');
+      const btn = hero && hero.querySelector('a.jl-btn[href="getting-started.html"]');
+      const inner = hero && hero.querySelector('.jl-inner');
+      if (!btn || !inner) return null;
+      const box = e => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
+      // Content boxes: the lockup's ink (the file minus its clear space), then every text block and button.
+      const parts = [];
+      for (const i of hero.querySelectorAll('.jl-lockup img')) {
+        if (getComputedStyle(i).display === 'none') continue;
+        const b = box(i), s = (b.r - b.l) / VB_W, ink = (299 - 2 * CLEAR) * s;
+        parts.push({ l: b.l + CLEAR * s, r: b.l + (CLEAR + INK_W) * s, t: b.t + CLEAR * s, b: b.t + CLEAR * s + ink });
+      }
+      for (const e of hero.querySelectorAll('h1, p, .jl-actions > *')) parts.push(box(e));
+      // The hero's own box, padding included, as far as it is on screen.
+      const h = box(hero);
+      const c = getComputedStyle(btn), b = box(btn);
+      const visible = c.display !== 'none' && c.visibility === 'visible' && parseFloat(c.opacity) > 0 && b.r - b.l > 0 && b.b - b.t > 0;
+      return { btn: b, visible, parts, col: box(inner), top: Math.max(h.t, 0), bottom: Math.min(h.b, window.innerHeight), vw: document.documentElement.clientWidth, vh: window.innerHeight };
+    }, [VB_W, CLEAR, INK_W]);
+    if (!r) fail(`${theme} ${width}x${height} home: no hero Quick start link`);
+    else {
+      const b = r.btn;
+      if (!r.visible) fail(`${theme} ${width}x${height} home: hero Quick start is not visible`);
+      if (b.t < 0 || b.l < 0 || b.b > r.vh || b.r > r.vw) fail(`${theme} ${width}x${height} home: hero Quick start ${b.l.toFixed(0)},${b.t.toFixed(0)}..${b.r.toFixed(0)},${b.b.toFixed(0)} not fully inside the ${r.vw}x${r.vh} viewport`);
+      const e = emptyRun(r.parts, r.col, r.top, r.bottom);
+      if (e.worst > 120) fail(`${theme} ${width}x${height} home: hero has an empty region ${e.worst}px tall across more than half its width (from y ${e.at})`);
+    }
+    await ctx.close();
   }
   // Print: paper is white whatever the screen theme, so the light lockup must print.
   {

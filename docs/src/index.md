@@ -1,17 +1,17 @@
 <div class="jl">
 <section class="jl-band jl-band-white jl-hero">
-<div class="jl-inner">
+<div class="jl-inner jl-hero-grid">
+<div class="jl-hero-brand">
 <div class="jl-lockup"><img class="jl-on-light" src="images/brand/Jesse_Light_RGB.svg" alt="Jesse, a Tag1 Innovation" width="605" height="299"><img class="jl-on-dark" src="images/brand/Jesse_DarkBazaarTurquoise_RGB.svg" alt="Jesse, a Tag1 Innovation" width="605" height="299"></div>
-<div class="jl-hero-copy">
 <h1 id="jesse">An AI assistant built from a folder of text files</h1>
-<div>
+</div>
+<div class="jl-hero-copy">
 <p class="jl-lede">Jesse pairs an AI agent with your notes, tasks and contacts in markdown, and one instruction file that tells the agent how you work. Say "good morning" and it works through your notes and whatever tools you've connected, then hands you a briefing.</p>
 <div class="jl-actions">
 <a class="jl-btn" href="getting-started.html"><span>Quick start</span><span aria-hidden="true"></span></a>
 <a class="jl-link" href="how-jesse-works.html">How Jesse works</a>
 </div>
 <p class="jl-note">Jesse is free and MIT licensed, and <a class="jl-link" href="https://github.com/tag1consulting/jesse/tree/main/template">the template is on GitHub</a>. You'll need an AI agent that can work with files on your computer and call tools, such as Claude in Cowork or Claude Code, and you pay that agent's provider.</p>
-</div>
 </div>
 </div>
 </section>
