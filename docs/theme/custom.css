@@ -424,15 +424,22 @@ html:is(.navy, .coal, .ayu) .jl-band-cream { --b-card-bg: #0A253B; }
 html:is(.navy, .coal, .ayu) .jl-on-light { display: none !important; }
 html:is(.navy, .coal, .ayu) .jl-on-dark { display: block !important; }
 
-.jl-hero { --lk: clamp(380px, 46vw, 640px); padding-block: 8rem; }
+/* Stacked (phones and tablets): lockup, headline, intro, buttons, license line.
+   From a 900px wide hero up (about a 1024px window), one two column grid:
+   the lockup with the headline under it on the left, the intro, buttons and
+   license line on the right, centred against the left column, so the hero
+   fills the first screen instead of leaving its right half empty. */
+.jl-hero { --lk: clamp(380px, 46vw, 520px); padding-block: 6.4rem; container-type: inline-size; }
 html:is(.navy, .coal, .ayu) .jl-hero { --b-bg: var(--t1-navy); }
 .jl-hero .jl-lockup { --lk: inherit; }
-.jl-hero-copy {
-  display: grid;
-  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
-  gap: 6.4rem;
-  align-items: start;
-  margin-top: calc(var(--lk) * var(--lk-space));
+.jl-hero-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3.2rem; }
+@container (min-width: 900px) {
+  .jl-hero-grid {
+    --lk: clamp(380px, 44cqi, 460px);
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
+    gap: 6.4rem;
+    align-items: center;
+  }
 }
 .jl-hero h1 {
   color: var(--heading);
@@ -440,7 +447,7 @@ html:is(.navy, .coal, .ayu) .jl-hero { --b-bg: var(--t1-navy); }
   font-weight: 600;
   line-height: 1.15;
   letter-spacing: -0.015em;
-  margin: 0;
+  margin: calc(var(--lk) * var(--lk-space)) 0 0;
 }
 .jl-lede { text-wrap: pretty; font-size: 1.95rem; line-height: 1.6; max-width: 34em; margin: 0 0 3.2rem; }
 .jl-note { max-width: 46em; font-size: 1.4rem; color: var(--b-muted); margin: 2rem 0 0; }
@@ -611,7 +618,6 @@ html:is(.navy, .coal, .ayu) .jl-foot { background: var(--t1-navy); }
   .jl-cta .jl-actions { justify-content: flex-start; }
 }
 @media (max-width: 960px) {
-  .jl-hero-copy { grid-template-columns: minmax(0, 1fr); gap: 2.4rem; }
   .jl-brief-wrap { grid-template-columns: minmax(0, 1fr); gap: 4rem; }
   .jl-reads { grid-template-columns: minmax(0, 1fr); gap: 2.4rem; }
   .jl-cols, .jl-cards { grid-template-columns: minmax(0, 1fr); gap: 3.2rem; }
@@ -619,7 +625,7 @@ html:is(.navy, .coal, .ayu) .jl-foot { background: var(--t1-navy); }
 }
 @media (max-width: 600px) {
   .jl-band { padding: 5.6rem 1.6rem; }
-  .jl-hero { padding-block: 4.8rem 5.6rem; }
+  .jl-hero { padding-block: 4rem 5.6rem; }
   .jl-foot { padding-inline: 1.6rem; }
   .jl-works, .jl-cta { padding: 4rem 2.4rem; }
   .jl-card { padding: 2.4rem 2rem; }
