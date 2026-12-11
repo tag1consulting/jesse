@@ -29,6 +29,18 @@
 //      in the part of the hero on screen, padding included, there is no empty
 //      rectangle taller than 120px and wider than half the hero's content
 //      column (the lockup sitting alone with the right half empty beside it).
+//   8. The hero schematic: an inline SVG with role="img" and the aria label
+//      below, inside an element drawn with the shared Frame style (t1-frame).
+//   9. The hero Quick start is Fork OrangeRed (computed background
+//      rgb(230, 92, 0) on its label and chevron blocks), and no other element
+//      in the hero (pseudo elements and SVG fill and stroke included) uses
+//      that colour.
+//  10. At 1440x900 and 1280x800 the Frame is fully inside the viewport, every
+//      text element of the schematic is inside the Frame and overlaps no other,
+//      and the Frame's bottom is within 8px of the license line's last baseline.
+//  11. At 390px the hero runs lockup, headline, intro, actions, Frame, license
+//      line from top to bottom, and the Quick start and "How Jesse works"
+//      labels are each on one line.
 
 import http from 'node:http';
 import fs from 'node:fs';
@@ -71,6 +83,8 @@ const WHITE_J = {
   svg: '4c4f4d092a0e803b7bd97d0f0b006dead19af1bc079f8720c55b6279ec428c60',
   png: '4a8ac2c00f1253c5967581fc82dd24db9017e7086aab51bf0baa46f49be31dd6',
 };
+const SCHEMATIC_LABEL = 'Your notes go to the agent, which hands you a briefing.';
+const ORANGE = 'rgb(230, 92, 0)';
 const sha256 = b => crypto.createHash('sha256').update(b).digest('hex');
 
 // Tallest empty rectangle wider than half the column. `parts` are content boxes
@@ -127,6 +141,9 @@ async function open(url, theme, width, media, height = 800) {
   const page = await ctx.newPage();
   if (media) await page.emulateMedia({ media });
   await page.goto(base + url, { waitUntil: 'load' });
+  // Measure the settled layout: fonts loaded, no transition still running.
+  await page.evaluate(() => document.fonts.ready);
+  await page.waitForFunction(() => document.getAnimations().every(a => a.playState !== 'running'));
   return [ctx, page];
 }
 
@@ -173,7 +190,84 @@ async function checkFavicons(page) {
   }
 }
 
+// The hero schematic, its Frame, and the one orange element (checks 8 and 9).
+async function checkHeroArt(page, at) {
+  const r = await page.evaluate(([LABEL, ORANGE]) => {
+    const hero = document.querySelector('.jl-hero');
+    if (!hero) return null;
+    const svg = [...hero.querySelectorAll('svg')].find(s => s.getAttribute('role') === 'img' && s.getAttribute('aria-label') === LABEL);
+    const framed = !!(svg && svg.parentElement.closest('.t1-frame') && hero.contains(svg.parentElement.closest('.t1-frame')));
+    const btn = hero.querySelector('a.jl-btn[href="getting-started.html"]');
+    const blocks = btn ? [...btn.children].map(e => getComputedStyle(e).backgroundColor) : [];
+    // Every colour a hero element can paint with, outside the Quick start link.
+    const props = ['color', 'background-color', 'background-image', 'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color', 'outline-color', 'text-decoration-color', 'fill', 'stroke', 'column-rule-color', 'caret-color'];
+    const others = [];
+    for (const e of [hero, ...hero.querySelectorAll('*')]) {
+      if (btn && btn.contains(e)) continue;
+      for (const pseudo of [null, '::before', '::after']) {
+        const c = getComputedStyle(e, pseudo);
+        if (pseudo && (c.content === 'none' || c.content === 'normal')) continue;
+        for (const p of props) {
+          const v = c.getPropertyValue(p);
+          if (v.includes(ORANGE) || /#e65c00/i.test(v)) others.push(`${e.tagName.toLowerCase()}${e.className && typeof e.className === 'string' ? '.' + e.className.split(' ').join('.') : ''}${pseudo || ''} ${p}`);
+        }
+      }
+    }
+    return { svg: !!svg, framed, btn: !!btn, blocks, others };
+  }, [SCHEMATIC_LABEL, ORANGE]);
+  if (!r) { fail(`${at}: no hero`); return; }
+  if (!r.svg) fail(`${at}: no schematic SVG with role="img" and aria-label "${SCHEMATIC_LABEL}" in the hero`);
+  else if (!r.framed) fail(`${at}: the schematic SVG is not inside a t1-frame element in the hero`);
+  if (!r.btn) fail(`${at}: no hero Quick start link`);
+  else if (r.blocks.length < 2 || r.blocks.some(b => b !== ORANGE)) fail(`${at}: hero Quick start background ${JSON.stringify(r.blocks)}, expected ${ORANGE}`);
+  if (r.others.length) fail(`${at}: other hero elements use ${ORANGE}: ${r.others.slice(0, 6).join(', ')}`);
+}
+
+// Boxes in the hero: the Frame, the schematic's text, the license line's last
+// baseline (an empty inline-block appended to it sits on that baseline).
+async function heroGeometry(page) {
+  return page.evaluate(() => {
+    const hero = document.querySelector('.jl-hero');
+    const frame = hero && hero.querySelector('.jl-hero-frame');
+    if (!frame) return null;
+    const box = e => { const b = e.getBoundingClientRect(); return { l: b.left, r: b.right, t: b.top, b: b.bottom }; };
+    const texts = [...frame.querySelectorAll('svg text')].map(t => Object.assign(box(t), { s: t.textContent }));
+    const note = hero.querySelector('.jl-note');
+    let baseline = null;
+    if (note) {
+      const m = document.createElement('span');
+      m.style.cssText = 'display:inline-block;width:0;height:0;vertical-align:baseline';
+      note.appendChild(m); baseline = m.getBoundingClientRect().bottom; m.remove();
+    }
+    return { frame: box(frame), texts, baseline, vw: document.documentElement.clientWidth, vh: window.innerHeight };
+  });
+}
+
 for (const theme of ['light', 'navy']) {
+  // Phone: the hero's one-column order, and the action labels on one line each (check 11).
+  {
+    const [ctx, page] = await open('', theme, 390, null, 844);
+    const r = await page.evaluate(() => {
+      const hero = document.querySelector('.jl-hero');
+      const q = s => hero && hero.querySelector(s);
+      const order = ['.jl-lockup', 'h1', '.jl-lede', '.jl-actions', '.jl-hero-frame', '.jl-note'].map(s => { const e = q(s); return e ? e.getBoundingClientRect().top : null; });
+      const lines = e => {
+        if (!e) return null;
+        const range = document.createRange(); range.selectNodeContents(e);
+        return new Set([...range.getClientRects()].filter(b => b.width > 0).map(b => Math.round(b.top))).size;
+      };
+      const btn = q('a.jl-btn[href="getting-started.html"]');
+      const link = q('.jl-actions a.jl-link');
+      return { order, qs: lines(btn && btn.firstElementChild), how: lines(link) };
+    });
+    const names = ['lockup', 'headline', 'intro', 'actions', 'Frame', 'license line'];
+    const missing = names.filter((n, i) => r.order[i] === null);
+    if (missing.length) fail(`${theme} 390 home: hero is missing ${missing.join(', ')}`);
+    else for (let i = 1; i < names.length; i++) if (!(r.order[i] > r.order[i - 1])) fail(`${theme} 390 home: hero ${names[i]} is not below the ${names[i - 1]}`);
+    if (r.qs !== 1) fail(`${theme} 390 home: Quick start label is on ${r.qs} lines`);
+    if (r.how !== 1) fail(`${theme} 390 home: "How Jesse works" is on ${r.how} lines`);
+    await ctx.close();
+  }
   for (const width of [320, 390, 1440]) {
     // Home page: hero and footer lockups are <img> elements.
     {
@@ -279,7 +373,7 @@ for (const theme of ['light', 'navy']) {
         const b = box(i), s = (b.r - b.l) / VB_W, ink = (299 - 2 * CLEAR) * s;
         parts.push({ l: b.l + CLEAR * s, r: b.l + (CLEAR + INK_W) * s, t: b.t + CLEAR * s, b: b.t + CLEAR * s + ink });
       }
-      for (const e of hero.querySelectorAll('h1, p, .jl-actions > *')) parts.push(box(e));
+      for (const e of hero.querySelectorAll('h1, p, .jl-actions > *, .jl-hero-frame')) parts.push(box(e));
       // The hero's own box, padding included, as far as it is on screen.
       const h = box(hero);
       const c = getComputedStyle(btn), b = box(btn);
@@ -293,6 +387,21 @@ for (const theme of ['light', 'navy']) {
       if (b.t < 0 || b.l < 0 || b.b > r.vh || b.r > r.vw) fail(`${theme} ${width}x${height} home: hero Quick start ${b.l.toFixed(0)},${b.t.toFixed(0)}..${b.r.toFixed(0)},${b.b.toFixed(0)} not fully inside the ${r.vw}x${r.vh} viewport`);
       const e = emptyRun(r.parts, r.col, r.top, r.bottom);
       if (e.worst > 120) fail(`${theme} ${width}x${height} home: hero has an empty region ${e.worst}px tall across more than half its width (from y ${e.at})`);
+    }
+    if (width === 1440) await checkHeroArt(page, `${theme} ${width}x${height}`);
+    const g = await heroGeometry(page);
+    const at = `${theme} ${width}x${height} home`;
+    if (!g) fail(`${at}: no schematic Frame in the hero`);
+    else {
+      const f = g.frame;
+      if (f.t < 0 || f.l < 0 || f.b > g.vh || f.r > g.vw) fail(`${at}: Frame ${f.l.toFixed(0)},${f.t.toFixed(0)}..${f.r.toFixed(0)},${f.b.toFixed(0)} not fully inside the ${g.vw}x${g.vh} viewport`);
+      if (!g.texts.length) fail(`${at}: the schematic has no text labels`);
+      for (const [i, t] of g.texts.entries()) {
+        if (t.l < f.l || t.t < f.t || t.r > f.r || t.b > f.b) fail(`${at}: schematic label "${t.s}" ${t.l.toFixed(0)},${t.t.toFixed(0)}..${t.r.toFixed(0)},${t.b.toFixed(0)} not inside the Frame`);
+        for (const u of g.texts.slice(i + 1)) if (t.l < u.r && u.l < t.r && t.t < u.b && u.t < t.b) fail(`${at}: schematic labels "${t.s}" and "${u.s}" overlap`);
+      }
+      if (g.baseline === null) fail(`${at}: no license line in the hero`);
+      else if (Math.abs(f.b - g.baseline) > 8) fail(`${at}: Frame bottom ${f.b.toFixed(1)} is ${Math.abs(f.b - g.baseline).toFixed(1)}px from the license line's last baseline ${g.baseline.toFixed(1)}`);
     }
     await ctx.close();
   }
