@@ -321,6 +321,8 @@ html:has(#git-edit-button):has(main > .jl:first-child) :is(#mdbook-sidebar, #mdb
 html:has(#git-edit-button):has(main > .jl:first-child) #mdbook-sidebar-toggle-anchor ~ .page-wrapper {
   margin-inline-start: 0 !important;
   transform: none !important;
+  /* No slide on load: the :has() rule applies only once main is parsed. */
+  transition: none !important;
   overflow-x: clip;
 }
 html:has(#git-edit-button):has(main > .jl:first-child) .page { padding: 0; }
@@ -424,20 +426,15 @@ html:is(.navy, .coal, .ayu) .jl-band-cream { --b-card-bg: #0A253B; }
 html:is(.navy, .coal, .ayu) .jl-on-light { display: none !important; }
 html:is(.navy, .coal, .ayu) .jl-on-dark { display: block !important; }
 
-/* The two columns key on the hero's own width (a container query), not the
-   window's: 900px of hero is about a 1024px window, less once the sidebar is open. */
+/* One column on phones and tablets: lockup, headline, intro, actions, the
+   schematic Frame, then the license line. The two columns key on the hero's
+   own width (a container query), not the window's: 900px of hero is about a
+   1024px window. There the copy fills the left column and the Frame spans
+   the right one, from the top of the lockup ink to the license line. */
 .jl-hero { --lk: clamp(380px, 46vw, 520px); padding-block: 6.4rem; container-type: inline-size; }
 html:is(.navy, .coal, .ayu) .jl-hero { --b-bg: var(--t1-navy); }
 .jl-hero .jl-lockup { --lk: inherit; }
-.jl-hero-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 3.2rem; }
-@container (min-width: 900px) {
-  .jl-hero-grid {
-    --lk: clamp(380px, 44cqi, 460px);
-    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
-    gap: 6.4rem;
-    align-items: center;
-  }
-}
+.jl-hero-grid { display: grid; grid-template-columns: minmax(0, 1fr); }
 .jl-hero h1 {
   color: var(--heading);
   font-size: calc(var(--lk) * 0.0721);
@@ -446,8 +443,56 @@ html:is(.navy, .coal, .ayu) .jl-hero { --b-bg: var(--t1-navy); }
   letter-spacing: -0.015em;
   margin: calc(var(--lk) * var(--lk-space)) 0 0;
 }
-.jl-lede { text-wrap: pretty; font-size: 1.95rem; line-height: 1.6; max-width: 34em; margin: 0 0 3.2rem; }
-.jl-note { max-width: 46em; font-size: 1.4rem; color: var(--b-muted); margin: 2rem 0 0; }
+.jl-lede { text-wrap: pretty; font-size: 1.85rem; line-height: 1.6; max-width: 34em; margin: 2.4rem 0 3.2rem; }
+.jl-note { text-wrap: pretty; max-width: 46em; font-size: 1.4rem; color: var(--b-muted); margin: 2.4rem 0 0; }
+.jl-hero .jl-actions > * { white-space: nowrap; }
+
+/* The Frame: the shared t1-frame in Open Grey around a navy panel, in both
+   themes, holding the isometric schematic (inline SVG, Bazaar Turquoise
+   lines, Node Jade node clusters). The SVG keeps its proportions and stays
+   centred; its viewBox keeps every shape well inside the rule. */
+.jl-hero-frame {
+  color: var(--t1-grey);
+  background: var(--t1-navy);
+  margin-top: 4rem;
+  aspect-ratio: 540 / 570;
+  max-height: 64rem;
+}
+.jl-schematic { position: absolute; inset: 1.6rem; width: calc(100% - 3.2rem); height: calc(100% - 3.2rem); display: block; }
+@container (min-width: 900px) {
+  .jl-hero-grid {
+    --lk: clamp(380px, 44cqi, 460px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 6.4rem;
+    align-items: start;
+  }
+  .jl-hero-grid > * { grid-column: 1; }
+  /* Top on the lockup ink (the lockup box starts there), bottom on the last
+     baseline of the license line: 1.4rem text in a 1.7 line sits 0.7rem
+     above the bottom of its line box. */
+  .jl-hero-grid > .jl-hero-frame {
+    grid-column: 2;
+    grid-row: 1 / span 5;
+    align-self: stretch;
+    aspect-ratio: auto;
+    max-height: none;
+    margin: 0 0 0.7rem;
+  }
+  .jl-note { margin-top: 2rem; }
+}
+
+/* Quick start in the hero is the page's one Fork OrangeRed accent, with
+   navy text (4.7:1). Hover and focus stay on palette: the label underlines
+   and the chevron steps right; focus draws a navy ring (turquoise in dark).
+   The hero's text links keep a turquoise underline in both themes. */
+.jl-hero .jl-btn span { background: var(--t1-orange); }
+.jl-hero .jl-btn:is(:hover, :focus-visible) span { background: var(--t1-orange); }
+.jl-hero .jl-btn:is(:hover, :focus-visible) span:first-child { text-decoration: underline 2px; text-underline-offset: 0.25em; }
+.jl-hero .jl-btn:is(:hover, :focus-visible) span + span::before { transform: translateX(0) rotate(45deg); }
+.jl-hero .jl-btn span + span::before { transition: transform 0.15s; }
+.content main .jl-hero a:focus-visible { outline: 2px solid var(--t1-navy); outline-offset: 3px; }
+html:is(.navy, .coal, .ayu) .content main .jl-hero a:focus-visible { outline-color: var(--t1-turquoise); }
+.jl .jl-hero a.jl-link:is(:link, :visited) { text-decoration-color: var(--t1-turquoise); }
 
 /* ---------- Links and buttons ----------
    The button follows the tag1.com link button: a label block plus a separate chevron block. */
